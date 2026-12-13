@@ -128,9 +128,35 @@ describe("autenticación y registro", () => {
       assert.equal(me.body.data.acepta_whatsapp, true);
    });
 
-   test("registro duplicado responde igual y no crea otra cuenta", async () => {
-      const r = await request(app).post(`${API}/auth/registro`).send(registro());
+   test("registro con cuenta activa responde igual, avisa por correo y no cambia nada", async () => {
+      const nuevo = await request(app).post(`${API}/auth/registro`).send(registro({ email: "otra@partner.com" }));
+      const r = await request(app).post(`${API}/auth/registro`).send(registro({ empresa: "Empresa Ajena" }));
       assert.equal(r.status, 202);
+      assert.deepEqual(r.body, nuevo.body);
+      const aviso = bandejaTest.at(-1);
+      assert.equal(aviso.to, "ana.perez@partner.com");
+      assert.match(aviso.subject, /Ya tienes una cuenta/);
+      assert.match(aviso.text, /\/es\/login$/m);
+      assert.doesNotMatch(aviso.text, /token=/);
+      const perfil = await pool.query(
+         `SELECT p.empresa FROM users u JOIN profiles p USING (id_user) WHERE u.email = 'ana.perez@partner.com'`,
+      );
+      assert.equal(perfil.rows[0].empresa, "Partner Tech");
+      await pool.query(`DELETE FROM users WHERE email = 'otra@partner.com'`);
+
+      // Administrador: también recibe el aviso.
+      await request(app).post(`${API}/auth/registro`).send(registro({ email: process.env.ADMIN_EMAIL, idioma: "en" }));
+      assert.equal(bandejaTest.at(-1).to, process.env.ADMIN_EMAIL.toLowerCase());
+      assert.match(bandejaTest.at(-1).subject, /already have an account/);
+
+      // Cuenta desactivada: sin correo.
+      const total = bandejaTest.length;
+      await pool.query(`UPDATE users SET activo = FALSE WHERE email = 'ana.perez@partner.com'`);
+      const inactiva = await request(app).post(`${API}/auth/registro`).send(registro());
+      await pool.query(`UPDATE users SET activo = TRUE WHERE email = 'ana.perez@partner.com'`);
+      assert.equal(inactiva.status, 202);
+      assert.equal(bandejaTest.length, total);
+
       const { rows } = await pool.query(`SELECT COUNT(*)::int AS n FROM users WHERE email = 'ana.perez@partner.com'`);
       assert.equal(rows[0].n, 1);
    });

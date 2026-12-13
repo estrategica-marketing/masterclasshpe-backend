@@ -81,6 +81,23 @@ const BIENVENIDA = {
    },
 };
 
+const CUENTA_EXISTENTE = {
+   es: {
+      subject: "Ya tienes una cuenta – MasterClass HPE",
+      titulo: "Ya tienes una cuenta",
+      cuerpo: "Recibimos un registro con este correo, pero ya cuenta con acceso a la MasterClass HPE. No necesitas registrarte de nuevo: inicia sesión con tu contraseña. Si no la recuerdas, puedes recuperarla desde la misma página.",
+      nota: "Si no fuiste tú, ignora este correo. Tu cuenta no tuvo cambios.",
+      boton: "Iniciar sesión",
+   },
+   en: {
+      subject: "You already have an account – HPE MasterClass",
+      titulo: "You already have an account",
+      cuerpo: "We received a registration with this email, but it already has access to the HPE MasterClass. You don't need to register again: sign in with your password. If you don't remember it, you can reset it from the same page.",
+      nota: "If this wasn't you, ignore this email. Your account was not changed.",
+      boton: "Sign in",
+   },
+};
+
 // Texto entregado por el cliente (2026-12-11). Invita a responder: MAIL_FROM o MAIL_REPLY_TO debe ser un buzón atendido.
 const CONFIRMACION = {
    es: {
@@ -135,6 +152,21 @@ export const correoBienvenida = ({ idioma = "es", nombre }) => {
       <p style="margin:28px 0"><a href="${url}" style="background:#01a982;color:#fff;padding:12px 22px;border-radius:24px;text-decoration:none;font-weight:bold">${c.boton}</a></p>
       <p style="font-size:12px;color:#666">${url}</p></div>`;
    return { subject: c.subject, html, text: `${c.titulo}\n${saludo}\n${c.cuerpo}\n${url}`, url };
+};
+
+// Se envía si alguien se registra con el correo de una cuenta ya activada. La pantalla responde igual que siempre.
+export const correoCuentaExistente = ({ idioma = "es" } = {}) => {
+   const lang = idioma === "en" ? "en" : "es";
+   const c = CUENTA_EXISTENTE[lang];
+   const url = `${process.env.FRONTEND_URL}/${lang}/login`;
+   const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#292d3a">
+      <div style="height:6px;background:#01a982"></div>
+      <h2 style="margin:24px 0 8px">${c.titulo}</h2>
+      <p>${c.cuerpo}</p>
+      <p style="margin:28px 0"><a href="${url}" style="background:#01a982;color:#fff;padding:12px 22px;border-radius:24px;text-decoration:none;font-weight:bold">${c.boton}</a></p>
+      <p style="font-size:12px;color:#666">${url}</p>
+      <p style="font-size:12px;color:#666">${c.nota}</p></div>`;
+   return { subject: c.subject, html, text: `${c.titulo}\n${c.cuerpo}\n${url}\n${c.nota}`, url };
 };
 
 // Se envía al registrarse. Sin enlaces: en esta fase el participante no crea contraseña ni inicia sesión.

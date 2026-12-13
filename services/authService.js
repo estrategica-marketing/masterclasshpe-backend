@@ -5,7 +5,7 @@ import { UserDao } from "../dao/userDao.js";
 import { TokenDao } from "../dao/tokenDao.js";
 import { fallo } from "../utils/errores.js";
 import { generarToken, hashToken } from "../utils/tokens.js";
-import { enviarCorreo, correoToken, correoBienvenida, correoConfirmacion } from "../utils/mail.js";
+import { enviarCorreo, correoToken, correoBienvenida, correoConfirmacion, correoCuentaExistente } from "../utils/mail.js";
 import {
    CANALES,
    IDIOMAS,
@@ -64,8 +64,11 @@ export const AuthService = {
          correo = await withTransaction(async (client) => {
             const existente = await UserDao.findAuthByEmail(d.email, client);
             if (existente) {
-               // Cuenta sin activar: se actualizan sus datos y se reenvía la confirmación. Activa o de admin: no se hace nada.
-               if (existente.password_hash || existente.rol !== "PARTICIPANTE" || !existente.activo) return null;
+               // Desactivada: no se hace nada. Con contraseña (participante o admin): no se tocan sus datos, sólo se le avisa.
+               if (!existente.activo) return null;
+               if (existente.password_hash) return { to: d.email, ...correoCuentaExistente({ idioma: d.idioma }) };
+               if (existente.rol !== "PARTICIPANTE") return null;
+               // Participante sin activar: se actualizan sus datos y se reenvía la confirmación.
                await UserDao.updateProfile(existente.id_user, { ...d, email: undefined }, client);
             } else {
                const id_user = await UserDao.createUser({ email: d.email }, client);
