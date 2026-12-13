@@ -161,7 +161,7 @@ describe("autenticación y registro", () => {
       assert.equal(rows[0].n, 1);
    });
 
-   test("registrarse otra vez sin activar no cambia los datos y reenvía la confirmación", async () => {
+   test("registrarse otra vez sin activar no cambia los datos y avisa que ya estaba registrado", async () => {
       const email = "repite@partner.com";
       await request(app).post(`${API}/auth/registro`).send(registro({ email }));
       await request(app).post(`${API}/auth/registro`).send(registro({ email, nombre_completo: "Otro Nombre", empresa: "Empresa Ajena", telefono: "+52 33 1111 2222", idioma: "en" }));
@@ -174,7 +174,9 @@ describe("autenticación y registro", () => {
       assert.deepEqual(perfil, { nombre_completo: "Ana Pérez", empresa: "Partner Tech", telefono: "55 1234 5678", idioma: "es" });
       const correos = bandejaTest.filter((c) => c.to === email);
       assert.equal(correos.length, 2);
-      assert.match(correos[1].subject, /Thank you/);
+      assert.match(correos[0].subject, /Gracias por registrarte/);
+      assert.match(correos[1].subject, /already registered/);
+      assert.doesNotMatch(correos[1].text + correos[1].html, /https?:|href/);
       await pool.query(`DELETE FROM users WHERE id_user = $1`, [rows[0].id_user]);
    });
 

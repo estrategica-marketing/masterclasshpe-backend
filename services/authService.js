@@ -5,7 +5,14 @@ import { UserDao } from "../dao/userDao.js";
 import { TokenDao } from "../dao/tokenDao.js";
 import { fallo } from "../utils/errores.js";
 import { generarToken, hashToken } from "../utils/tokens.js";
-import { enviarCorreo, correoToken, correoBienvenida, correoConfirmacion, correoCuentaExistente } from "../utils/mail.js";
+import {
+   enviarCorreo,
+   correoToken,
+   correoBienvenida,
+   correoConfirmacion,
+   correoCuentaExistente,
+   correoYaRegistrado,
+} from "../utils/mail.js";
 import {
    CANALES,
    IDIOMAS,
@@ -69,11 +76,11 @@ export const AuthService = {
                if (!existente.activo) return null;
                if (existente.password_hash) return { to: d.email, ...correoCuentaExistente({ idioma: d.idioma }) };
                if (existente.rol !== "PARTICIPANTE") return null;
-               // Participante sin activar: sólo se reenvía la confirmación.
-            } else {
-               const id_user = await UserDao.createUser({ email: d.email }, client);
-               await UserDao.createProfile(id_user, d, client);
+               // Participante sin activar: aviso de que ya estaba registrado.
+               return { to: d.email, ...correoYaRegistrado({ idioma: d.idioma }) };
             }
+            const id_user = await UserDao.createUser({ email: d.email }, client);
+            await UserDao.createProfile(id_user, d, client);
             return { to: d.email, ...correoConfirmacion({ idioma: d.idioma }) };
          });
       } catch (err) {

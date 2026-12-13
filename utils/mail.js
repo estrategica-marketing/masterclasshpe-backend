@@ -124,6 +124,30 @@ const CONFIRMACION = {
    },
 };
 
+// Mismo formato que la confirmación, para quien repite el registro sin haber activado su cuenta.
+const YA_REGISTRADO = {
+   es: {
+      subject: "Ya estabas registrado – Master Class HPE",
+      titulo: "Ya estabas registrado",
+      parrafos: [
+         "Recibimos de nuevo un registro con este correo. Tu lugar en la Master Class sigue confirmado y tus datos no cambiaron.",
+         "Si necesitas corregir algún dato, responde a este correo. Con gusto te atenderemos.",
+         "¡Nos vemos pronto!",
+      ],
+      firma: "El equipo de HPE",
+   },
+   en: {
+      subject: "You were already registered – HPE Master Class",
+      titulo: "You were already registered",
+      parrafos: [
+         "We received another registration with this email. Your place in the Master Class is still confirmed and your details were not changed.",
+         "If you need to correct any details, just reply to this email. We will be happy to assist you.",
+         "See you soon!",
+      ],
+      firma: "The HPE team",
+   },
+};
+
 const escapar = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export const correoToken = ({ tipo, idioma = "es", nombre, token }) => {
@@ -170,8 +194,8 @@ export const correoCuentaExistente = ({ idioma = "es" } = {}) => {
 };
 
 // Se envía al registrarse. Sin enlaces: en esta fase el participante no crea contraseña ni inicia sesión.
-export const correoConfirmacion = ({ idioma = "es" } = {}) => {
-   const c = CONFIRMACION[idioma === "en" ? "en" : "es"];
+const correoSinEnlaces = (copy, idioma) => {
+   const c = copy[idioma === "en" ? "en" : "es"];
    const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#292d3a;line-height:1.5">
       <div style="height:6px;background:#01a982"></div>
       <h2 style="margin:24px 0 8px">${c.titulo}</h2>
@@ -179,3 +203,6 @@ export const correoConfirmacion = ({ idioma = "es" } = {}) => {
       <p style="font-weight:bold">${c.firma}</p></div>`;
    return { subject: c.subject, html, text: [c.titulo, ...c.parrafos, c.firma].join("\n\n") };
 };
+
+export const correoConfirmacion = ({ idioma = "es" } = {}) => correoSinEnlaces(CONFIRMACION, idioma);
+export const correoYaRegistrado = ({ idioma = "es" } = {}) => correoSinEnlaces(YA_REGISTRADO, idioma);
