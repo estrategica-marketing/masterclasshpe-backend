@@ -22,6 +22,14 @@ export const texto = (valor, { campo, max, requerido = false }) => {
    return limpio || null;
 };
 
+// Teléfono con o sin lada internacional. En el registro es obligatorio y debe traer al menos 10 dígitos.
+export const telefono = (valor, { campo = "Teléfono", requerido = false, minDigitos = 7 } = {}) => {
+   const limpio = texto(valor, { campo, max: 30, requerido });
+   if (limpio && (!/^[+\d\s()-]{7,30}$/.test(limpio) || limpio.replace(/\D/g, "").length < minDigitos))
+      fallo("VALIDACION", `${campo} inválido`);
+   return limpio;
+};
+
 export const enumerado = (valor, lista, { campo, requerido = false }) => {
    if (valor === undefined || valor === null || valor === "") {
       if (requerido) fallo("VALIDACION", `${campo} es obligatorio`);

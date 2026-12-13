@@ -3,7 +3,7 @@ import { runner } from "./runner.js";
 // Campos públicos: nunca incluye password_hash.
 const USER_FIELDS = `u.id_user, u.email, u.activo, u.email_verificado_at, u.last_login_at, u.created_at,
    r.clave AS rol, p.nombre_completo, p.empresa, p.puesto, p.canal_invitacion, p.contacto_referido,
-   p.telefono, p.pais, p.acepta_compromiso, p.idioma`;
+   p.telefono, p.pais, p.acepta_compromiso, p.acepta_whatsapp, p.idioma`;
 const USER_JOINS = `FROM users u JOIN roles r ON r.id_rol = u.id_rol LEFT JOIN profiles p ON p.id_user = u.id_user`;
 
 export const UserDao = {
@@ -43,8 +43,8 @@ export const UserDao = {
    async createProfile(id_user, d, client) {
       await runner(client)(
          `INSERT INTO profiles (id_user, nombre_completo, empresa, puesto, canal_invitacion, contacto_referido,
-                                telefono, pais, acepta_compromiso, idioma)
-          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+                                telefono, pais, acepta_compromiso, acepta_whatsapp, idioma)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
          [
             id_user,
             d.nombre_completo,
@@ -55,6 +55,7 @@ export const UserDao = {
             d.telefono ?? null,
             d.pais ?? null,
             d.acepta_compromiso ?? false,
+            d.acepta_whatsapp ?? false,
             d.idioma ?? "es",
          ],
       );
@@ -70,6 +71,7 @@ export const UserDao = {
          "contacto_referido",
          "telefono",
          "pais",
+         "acepta_whatsapp",
          "idioma",
       ];
       const sets = [];

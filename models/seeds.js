@@ -6,12 +6,12 @@ import { query } from "../db/index.js";
 // Sólo fuera de producción; en producción las clases las da de alta el administrador.
 // La hora 10:00 no está confirmada por HPE.
 const SESIONES = [
-   ["Virtualización: tendencias y oportunidades de negocio", 1],
-   ["Nube empresarial y datos: decisiones de modernización", 2],
-   ["Estrategia de canales: del producto al valor consultivo", 3],
-   ["Visión ejecutiva para decisiones de infraestructura", 4],
-   ["Servicios de datos y arquitectura resiliente", 5],
-   ["Liderazgo comercial para oportunidades complejas", 6],
+   ["Virtualización: tendencias y oportunidades de negocio", 1, "2027-01-29"],
+   ["Nube empresarial y datos: decisiones de modernización", 2, "2027-02-12"],
+   ["Estrategia de canales: del producto al valor consultivo", 3, "2027-02-26"],
+   ["Visión ejecutiva para decisiones de infraestructura", 4, "2027-03-12"],
+   ["Liderazgo comercial para oportunidades complejas", 5, "2027-03-19"],
+   ["Servicios de datos y arquitectura resiliente", 6, "2027-04-09"],
 ];
 
 export async function initSeeds() {
@@ -40,11 +40,11 @@ export async function initSeeds() {
    if (process.env.NODE_ENV !== "production") {
       const { rows } = await query(`SELECT COUNT(*)::int AS n FROM courses`);
       if (rows[0].n === 0) {
-         for (const [titulo, n] of SESIONES) {
+         for (const [titulo, n, fecha] of SESIONES) {
             await query(
                `INSERT INTO courses (titulo, numero_sesion, fecha_inicio, duracion_min)
-                VALUES ($1, $2, DATE '2027-01-14' + ($2 - 1) * INTERVAL '14 days' + TIME '10:00', 60)`,
-               [titulo, n],
+                VALUES ($1, $2, $3::date + TIME '10:00', 60)`,
+               [titulo, n, fecha],
             );
          }
          console.log("\x1b[32m", "Sesiones de prueba creadas", "\x1b[0m");

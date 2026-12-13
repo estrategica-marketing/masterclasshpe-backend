@@ -5,7 +5,7 @@ import { UserDao } from "../dao/userDao.js";
 import { TokenDao } from "../dao/tokenDao.js";
 import { fallo } from "../utils/errores.js";
 import { generarToken, hashToken } from "../utils/tokens.js";
-import { enviarCorreo, correoToken, correoBienvenida } from "../utils/mail.js";
+import { enviarCorreo, correoToken, correoBienvenida, correoConfirmacion } from "../utils/mail.js";
 import {
    CANALES,
    IDIOMAS,
@@ -13,6 +13,7 @@ import {
    enumerado,
    esEmail,
    normalizarEmail,
+   telefono,
    texto,
    validarPassword,
 } from "../utils/validar.js";
@@ -38,19 +39,24 @@ export const AuthService = {
       const email = normalizarEmail(body.email);
       if (!esEmail(email)) fallo("VALIDACION", "Correo inválido");
       if (body.acepta_compromiso !== true) fallo("VALIDACION", "Debes aceptar el compromiso de participación");
+      if (body.acepta_whatsapp !== true) fallo("VALIDACION", "Debes aceptar formar parte de la comunidad de WhatsApp");
       return {
          email,
          nombre_completo: texto(body.nombre_completo, { campo: "Nombre completo", max: 150, requerido: true }),
+         telefono: telefono(body.telefono, { campo: "Número celular", requerido: true, minDigitos: 10 }),
          empresa: texto(body.empresa, { campo: "Empresa", max: 150, requerido: true }),
          puesto: enumerado(body.puesto, PUESTOS, { campo: "Puesto", requerido: true }),
          canal_invitacion: enumerado(body.canal_invitacion, CANALES, { campo: "Canal de invitación", requerido: true }),
          contacto_referido: texto(body.contacto_referido, { campo: "Contacto", max: 150 }),
          idioma: enumerado(body.idioma, IDIOMAS, { campo: "Idioma" }) ?? "es",
          acepta_compromiso: true,
+         acepta_whatsapp: true,
       };
    },
 
    // Respuesta siempre genérica: no revela si el correo ya estaba registrado.
+   // En esta fase el participante no inicia sesión: sólo recibe la confirmación. La cuenta queda pendiente y el
+   // administrador puede enviarle la activación desde el panel (reenviarActivacion).
    async registrar(body) {
       const d = this.validarDatosRegistro(body);
       let correo = null;
@@ -58,17 +64,14 @@ export const AuthService = {
          correo = await withTransaction(async (client) => {
             const existente = await UserDao.findAuthByEmail(d.email, client);
             if (existente) {
-               // Cuenta sin activar: se reenvía el link. Activa o de admin: no se hace nada.
+               // Cuenta sin activar: se actualizan sus datos y se reenvía la confirmación. Activa o de admin: no se hace nada.
                if (existente.password_hash || existente.rol !== "PARTICIPANTE" || !existente.activo) return null;
                await UserDao.updateProfile(existente.id_user, { ...d, email: undefined }, client);
-               return emitirTokenCorreo({ ...existente, nombre: d.nombre_completo, idioma: d.idioma, tipo: "ACTIVACION" }, client);
+            } else {
+               const id_user = await UserDao.createUser({ email: d.email }, client);
+               await UserDao.createProfile(id_user, d, client);
             }
-            const id_user = await UserDao.createUser({ email: d.email }, client);
-            await UserDao.createProfile(id_user, d, client);
-            return emitirTokenCorreo(
-               { id_user, email: d.email, nombre: d.nombre_completo, idioma: d.idioma, tipo: "ACTIVACION" },
-               client,
-            );
+            return { to: d.email, ...correoConfirmacion({ idioma: d.idioma }) };
          });
       } catch (err) {
          // Dos registros simultáneos del mismo correo: el segundo choca con el índice único.

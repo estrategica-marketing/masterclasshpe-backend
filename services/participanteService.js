@@ -26,6 +26,7 @@ const COLUMNAS_EXPORT = [
    { campo: "canal_txt", titulo: "Canal de invitación", ancho: 20 },
    { campo: "contacto_referido", titulo: "Contacto / Distribuidor", ancho: 26 },
    { campo: "telefono", titulo: "Teléfono", ancho: 16 },
+   { campo: "whatsapp_txt", titulo: "Comunidad WhatsApp", ancho: 20 },
    { campo: "pais", titulo: "País", ancho: 16 },
    { campo: "verificado_txt", titulo: "Cuenta activada", ancho: 14 },
    { campo: "activo_txt", titulo: "Estatus", ancho: 12 },
@@ -111,6 +112,7 @@ export const ParticipanteService = {
          ...r,
          puesto_txt: ETIQUETA_PUESTO[r.puesto] ?? "",
          canal_txt: ETIQUETA_CANAL[r.canal_invitacion] ?? "",
+         whatsapp_txt: r.acepta_whatsapp ? "Sí" : "No",
          verificado_txt: r.email_verificado_at ? "Sí" : "No",
          activo_txt: r.activo ? "Activo" : "Inactivo",
       }));

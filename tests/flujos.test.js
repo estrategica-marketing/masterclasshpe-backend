@@ -30,10 +30,20 @@ const registro = (over = {}) => ({
    puesto: "preventa",
    canal_invitacion: "distribuidor",
    contacto_referido: "Distribuidora Norte",
+   telefono: "55 1234 5678",
    acepta_compromiso: true,
+   acepta_whatsapp: true,
    idioma: "es",
    ...over,
 });
+
+// El registro ya no envía enlace: la activación la manda el administrador desde el panel.
+const tokenPorReenvio = async (email) => {
+   const { rows } = await pool.query(`SELECT id_user FROM users WHERE email = $1`, [email]);
+   const r = await admin.post(`${API}/admin/participantes/${rows[0].id_user}/reenviar-activacion`);
+   assert.equal(r.status, 200, JSON.stringify(r.body));
+   return tokenDeUltimoCorreo(email);
+};
 
 let admin;
 let participante;
@@ -64,18 +74,30 @@ describe("autenticación y registro", () => {
       assert.equal(r.status, 400);
       const r2 = await request(app).post(`${API}/auth/registro`).send(registro({ acepta_compromiso: false }));
       assert.equal(r2.status, 400);
+      for (const telefono of [undefined, "", "12345678", "no es un número"]) {
+         const r3 = await request(app).post(`${API}/auth/registro`).send(registro({ telefono }));
+         assert.equal(r3.status, 400, `telefono=${telefono}`);
+      }
+      const r4 = await request(app).post(`${API}/auth/registro`).send(registro({ acepta_whatsapp: undefined }));
+      assert.equal(r4.status, 400);
    });
 
-   test("registro → correo de activación → contraseña → login → me", async () => {
+   test("registro → correo de confirmación → activación por admin → contraseña → login → me", async () => {
       const r = await request(app).post(`${API}/auth/registro`).send(registro());
       assert.equal(r.status, 202);
       const email = "ana.perez@partner.com";
+
+      // Confirmación con el texto del cliente y sin enlaces.
+      const confirmacion = bandejaTest.at(-1);
+      assert.equal(confirmacion.to, email);
+      assert.equal(confirmacion.subject, "¡Gracias por registrarte a nuestra Master Class!");
+      assert.doesNotMatch(confirmacion.text + confirmacion.html, /https?:|href/);
 
       // Sin contraseña aún: no puede entrar.
       const sinPass = await request(app).post(`${API}/auth/login`).send({ email, password: PASS });
       assert.equal(sinPass.status, 401);
 
-      const token = tokenDeUltimoCorreo(email);
+      const token = await tokenPorReenvio(email);
       const debil = await request(app).post(`${API}/auth/restablecer`).send({ token, password: "corta" });
       assert.equal(debil.status, 400);
       const ok = await request(app).post(`${API}/auth/restablecer`).send({ token, password: PASS });
@@ -102,6 +124,8 @@ describe("autenticación y registro", () => {
       assert.equal(me.status, 200);
       assert.equal(me.body.data.rol, "PARTICIPANTE");
       assert.ok(me.body.data.email_verificado_at);
+      assert.equal(me.body.data.telefono, "55 1234 5678");
+      assert.equal(me.body.data.acepta_whatsapp, true);
    });
 
    test("registro duplicado responde igual y no crea otra cuenta", async () => {
@@ -109,6 +133,21 @@ describe("autenticación y registro", () => {
       assert.equal(r.status, 202);
       const { rows } = await pool.query(`SELECT COUNT(*)::int AS n FROM users WHERE email = 'ana.perez@partner.com'`);
       assert.equal(rows[0].n, 1);
+   });
+
+   test("registrarse otra vez sin activar actualiza los datos y reenvía la confirmación", async () => {
+      const email = "repite@partner.com";
+      await request(app).post(`${API}/auth/registro`).send(registro({ email }));
+      await request(app).post(`${API}/auth/registro`).send(registro({ email, telefono: "+52 33 1111 2222", idioma: "en" }));
+      const { rows } = await pool.query(
+         `SELECT u.id_user, p.telefono FROM users u JOIN profiles p USING (id_user) WHERE u.email = $1`,
+         [email],
+      );
+      assert.deepEqual(rows.map((r) => r.telefono), ["+52 33 1111 2222"]);
+      const correos = bandejaTest.filter((c) => c.to === email);
+      assert.equal(correos.length, 2);
+      assert.match(correos[1].subject, /Thank you/);
+      await pool.query(`DELETE FROM users WHERE id_user = $1`, [rows[0].id_user]);
    });
 
    test("login con contraseña incorrecta", async () => {
@@ -287,7 +326,7 @@ describe("administración de participantes", () => {
    test("admin reenvía el correo de activación; el link anterior deja de servir", async () => {
       const email = "reenvio@partner.com";
       await request(app).post(`${API}/auth/registro`).send(registro({ email, nombre_completo: "Rita Reenvío" }));
-      const tokenViejo = tokenDeUltimoCorreo(email);
+      const tokenViejo = await tokenPorReenvio(email);
       const { rows } = await pool.query(`SELECT id_user FROM users WHERE email = $1`, [email]);
       const id = rows[0].id_user;
       const ruta = `${API}/admin/participantes/${id}/reenviar-activacion`;
@@ -332,6 +371,7 @@ describe("administración de participantes", () => {
       assert.ok(texto.startsWith("﻿ID,Nombre,Correo"));
       assert.equal(texto.trim().split("\r\n").length, 4);
       assert.ok(texto.includes("'=HYPERLINK(1)"));
+      assert.ok(texto.split("\r\n")[0].includes("Comunidad WhatsApp"));
 
       const filtrado = await admin.get(`${API}/admin/participantes/exportar`).query({ formato: "csv", q: "luis" });
       assert.equal(filtrado.text.trim().split("\r\n").length, 2);

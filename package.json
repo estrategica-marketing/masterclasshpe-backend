@@ -13,6 +13,7 @@
       "init-catalogs": "node models/catalogos.js",
       "init-seeds": "node models/seeds.js",
       "init-db": "npm run init-tables && npm run init-catalogs && npm run init-seeds",
+      "migrar": "node models/migrar.js",
       "clean-data": "node models/limpiar.js",
       "crear-admin": "node models/crearAdmin.js",
       "test": "node --test --test-concurrency=1 \"tests/**/*.test.js\""

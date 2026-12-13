@@ -27,7 +27,7 @@ export const enviarCorreo = async ({ to, subject, html, text }) => {
       return;
    }
    try {
-      await t.sendMail({ from: process.env.MAIL_FROM, to, subject, html, text });
+      await t.sendMail({ from: process.env.MAIL_FROM, replyTo: process.env.MAIL_REPLY_TO || undefined, to, subject, html, text });
    } catch (err) {
       console.error("\x1b[31m", "Error enviando correo a", to, err.message, "\x1b[0m");
    }
@@ -81,6 +81,32 @@ const BIENVENIDA = {
    },
 };
 
+// Texto entregado por el cliente (2026-12-11). Invita a responder: MAIL_FROM o MAIL_REPLY_TO debe ser un buzón atendido.
+const CONFIRMACION = {
+   es: {
+      subject: "¡Gracias por registrarte a nuestra Master Class!",
+      titulo: "¡Gracias por tu registro!",
+      parrafos: [
+         "Nos da mucho gusto que formes parte de esta Master Class. Tu registro ha quedado confirmado.",
+         "En los próximos días recibirás más información sobre la sesión, incluyendo los detalles de acceso y cualquier indicación importante para que puedas aprovechar al máximo esta experiencia.",
+         "Si tienes alguna duda o necesitas ayuda, puedes escribirnos a este mismo correo. Con gusto te atenderemos.",
+         "¡Nos vemos pronto!",
+      ],
+      firma: "El equipo de HPE",
+   },
+   en: {
+      subject: "Thank you for registering for our Master Class!",
+      titulo: "Thank you for registering!",
+      parrafos: [
+         "We are delighted to have you in this Master Class. Your registration is confirmed.",
+         "In the coming days you will receive more information about the session, including access details and any important instructions so you can make the most of this experience.",
+         "If you have any questions or need help, just reply to this email. We will be happy to assist you.",
+         "See you soon!",
+      ],
+      firma: "The HPE team",
+   },
+};
+
 const escapar = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export const correoToken = ({ tipo, idioma = "es", nombre, token }) => {
@@ -109,4 +135,15 @@ export const correoBienvenida = ({ idioma = "es", nombre }) => {
       <p style="margin:28px 0"><a href="${url}" style="background:#01a982;color:#fff;padding:12px 22px;border-radius:24px;text-decoration:none;font-weight:bold">${c.boton}</a></p>
       <p style="font-size:12px;color:#666">${url}</p></div>`;
    return { subject: c.subject, html, text: `${c.titulo}\n${saludo}\n${c.cuerpo}\n${url}`, url };
+};
+
+// Se envía al registrarse. Sin enlaces: en esta fase el participante no crea contraseña ni inicia sesión.
+export const correoConfirmacion = ({ idioma = "es" } = {}) => {
+   const c = CONFIRMACION[idioma === "en" ? "en" : "es"];
+   const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#292d3a;line-height:1.5">
+      <div style="height:6px;background:#01a982"></div>
+      <h2 style="margin:24px 0 8px">${c.titulo}</h2>
+      ${c.parrafos.map((p) => `<p>${p}</p>`).join("\n      ")}
+      <p style="font-weight:bold">${c.firma}</p></div>`;
+   return { subject: c.subject, html, text: [c.titulo, ...c.parrafos, c.firma].join("\n\n") };
 };

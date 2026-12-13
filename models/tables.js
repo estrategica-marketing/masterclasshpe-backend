@@ -76,6 +76,7 @@ export async function initTables() {
          telefono VARCHAR(30),
          pais VARCHAR(80),
          acepta_compromiso BOOLEAN NOT NULL DEFAULT FALSE,
+         acepta_whatsapp BOOLEAN NOT NULL DEFAULT FALSE,
          idioma VARCHAR(2) NOT NULL DEFAULT 'es' CHECK (idioma IN ('es','en')),
          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
          updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
