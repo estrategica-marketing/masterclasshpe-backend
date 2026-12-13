@@ -161,15 +161,17 @@ describe("autenticación y registro", () => {
       assert.equal(rows[0].n, 1);
    });
 
-   test("registrarse otra vez sin activar actualiza los datos y reenvía la confirmación", async () => {
+   test("registrarse otra vez sin activar no cambia los datos y reenvía la confirmación", async () => {
       const email = "repite@partner.com";
       await request(app).post(`${API}/auth/registro`).send(registro({ email }));
-      await request(app).post(`${API}/auth/registro`).send(registro({ email, telefono: "+52 33 1111 2222", idioma: "en" }));
+      await request(app).post(`${API}/auth/registro`).send(registro({ email, nombre_completo: "Otro Nombre", empresa: "Empresa Ajena", telefono: "+52 33 1111 2222", idioma: "en" }));
       const { rows } = await pool.query(
-         `SELECT u.id_user, p.telefono FROM users u JOIN profiles p USING (id_user) WHERE u.email = $1`,
+         `SELECT u.id_user, p.nombre_completo, p.empresa, p.telefono, p.idioma FROM users u JOIN profiles p USING (id_user) WHERE u.email = $1`,
          [email],
       );
-      assert.deepEqual(rows.map((r) => r.telefono), ["+52 33 1111 2222"]);
+      assert.equal(rows.length, 1);
+      const { id_user: _id, ...perfil } = rows[0];
+      assert.deepEqual(perfil, { nombre_completo: "Ana Pérez", empresa: "Partner Tech", telefono: "55 1234 5678", idioma: "es" });
       const correos = bandejaTest.filter((c) => c.to === email);
       assert.equal(correos.length, 2);
       assert.match(correos[1].subject, /Thank you/);

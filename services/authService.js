@@ -64,12 +64,12 @@ export const AuthService = {
          correo = await withTransaction(async (client) => {
             const existente = await UserDao.findAuthByEmail(d.email, client);
             if (existente) {
-               // Desactivada: no se hace nada. Con contraseña (participante o admin): no se tocan sus datos, sólo se le avisa.
+               // El registro público nunca modifica una cuenta existente; los datos se corrigen desde el panel.
+               // Desactivada: sin correo. Con contraseña (participante o admin): aviso de que ya tiene cuenta.
                if (!existente.activo) return null;
                if (existente.password_hash) return { to: d.email, ...correoCuentaExistente({ idioma: d.idioma }) };
                if (existente.rol !== "PARTICIPANTE") return null;
-               // Participante sin activar: se actualizan sus datos y se reenvía la confirmación.
-               await UserDao.updateProfile(existente.id_user, { ...d, email: undefined }, client);
+               // Participante sin activar: sólo se reenvía la confirmación.
             } else {
                const id_user = await UserDao.createUser({ email: d.email }, client);
                await UserDao.createProfile(id_user, d, client);
