@@ -1,10 +1,10 @@
 import express from "express";
 import { AuthController } from "../controllers/authController.js";
 import { requireAuth } from "../middlewares/auth.js";
-import { limiteCorreo, limiteLogin } from "../middlewares/rateLimit.js";
+import { limiteCorreo, limiteLogin, limiteRegistro } from "../middlewares/rateLimit.js";
 
 const router = express.Router();
-router.post("/registro", limiteCorreo, AuthController.registro);
+router.post("/registro", limiteRegistro, AuthController.registro);
 router.post("/login", limiteLogin, AuthController.login);
 router.post("/logout", AuthController.logout);
 router.get("/me", requireAuth, AuthController.me);
