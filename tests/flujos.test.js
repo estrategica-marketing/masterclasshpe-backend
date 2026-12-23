@@ -78,8 +78,19 @@ describe("autenticación y registro", () => {
          const r3 = await request(app).post(`${API}/auth/registro`).send(registro({ telefono }));
          assert.equal(r3.status, 400, `telefono=${telefono}`);
       }
-      const r4 = await request(app).post(`${API}/auth/registro`).send(registro({ acepta_whatsapp: undefined }));
-      assert.equal(r4.status, 400);
+   });
+
+   test("la comunidad de WhatsApp (Advisory Board) es opcional y se guarda lo que eligió", async () => {
+      const email = "sin.whatsapp@partner.com";
+      const r = await request(app).post(`${API}/auth/registro`).send(registro({ email, acepta_whatsapp: undefined }));
+      assert.equal(r.status, 202);
+      const { rows } = await pool.query(
+         `SELECT u.id_user, p.acepta_whatsapp FROM users u JOIN profiles p USING (id_user) WHERE u.email = $1`,
+         [email],
+      );
+      assert.equal(rows.length, 1);
+      assert.equal(rows[0].acepta_whatsapp, false);
+      await pool.query(`DELETE FROM users WHERE id_user = $1`, [rows[0].id_user]);
    });
 
    test("registro → correo de confirmación → activación por admin → contraseña → login → me", async () => {

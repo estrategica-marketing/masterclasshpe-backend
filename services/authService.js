@@ -46,7 +46,6 @@ export const AuthService = {
       const email = normalizarEmail(body.email);
       if (!esEmail(email)) fallo("VALIDACION", "Correo inválido");
       if (body.acepta_compromiso !== true) fallo("VALIDACION", "Debes aceptar el compromiso de participación");
-      if (body.acepta_whatsapp !== true) fallo("VALIDACION", "Debes aceptar formar parte de la comunidad de WhatsApp");
       return {
          email,
          nombre_completo: texto(body.nombre_completo, { campo: "Nombre completo", max: 150, requerido: true }),
@@ -57,7 +56,8 @@ export const AuthService = {
          contacto_referido: texto(body.contacto_referido, { campo: "Contacto", max: 150 }),
          idioma: enumerado(body.idioma, IDIOMAS, { campo: "Idioma" }) ?? "es",
          acepta_compromiso: true,
-         acepta_whatsapp: true,
+         // Opcional: Advisory Board Regional y comunidad de WhatsApp.
+         acepta_whatsapp: body.acepta_whatsapp === true,
       };
    },
 
